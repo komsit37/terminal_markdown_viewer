@@ -1246,15 +1246,24 @@ def exec_py_config_file(added_style_rules):
 
 def random_theme(dirs):
     r = []
-    [r.extend([k for k in os.listdir(d) if k.endswith('.json')]) for d in dirs]
-    return r[randint(0, len(r))].rsplit('.json')[0]
+    for d in dirs:
+        if os.path.isdir(d):
+            r.extend([k for k in os.listdir(d) if k.endswith('.json')])
+    if not r:
+        return None
+    return r[randint(0, len(r) - 1)].rsplit('.json')[0]
 
 
 def load_theme(dirs, theme):
+    if not theme:
+        # No packaged themes found; keep fallback colors from B16 defaults.
+        return
     f = ['%s/%s.json' % (d, theme) for d in dirs]
     f = [fn for fn in f if exists(fn)]
     if not f:
-        die('Theme not found %s. Searched %s' % (theme, dirs))
+        # Broken installs may miss b16/5color assets; keep defaults instead of crashing.
+        errout('Theme not found %s. Searched %s. Using built-in fallback theme.' % (theme, dirs))
+        return
     B16.update(loads(readfile(f[0])))
 
 
@@ -1310,7 +1319,8 @@ def main(
     theme = theme or THEME
     if not theme:
         theme = random_theme(theme_dirs)
-        md += '\n' + col(theme, L)
+        if theme:
+            md += '\n' + col(theme, L)
 
     load_theme(theme_dirs, theme)
     parse_header_nrs(header_nrs)
@@ -1622,7 +1632,24 @@ def merge(a, b):
     return c
 
 
-B16 = {}
+B16 = {
+    'base00': '1d1f21',
+    'base01': '282a2e',
+    'base02': '373b41',
+    'base03': '969896',
+    'base04': 'b4b7b4',
+    'base05': 'c5c8c6',
+    'base06': 'e0e0e0',
+    'base07': 'ffffff',
+    'base08': 'cc6666',
+    'base09': 'de935f',
+    'base0A': 'f0c674',
+    'base0B': 'b5bd68',
+    'base0C': '8abeb7',
+    'base0D': '81a2be',
+    'base0E': 'b294bb',
+    'base0F': 'a3685a',
+}
 
 
 def write_file(fn, s):
@@ -1673,6 +1700,8 @@ def list_themes():
 
     for D in 'b16', '5color', 'b16':
         d = mydir + '/' + D
+        if not os.path.isdir(d):
+            continue
         for f in sorted([i for i in os.listdir(d) if i.endswith('.json')]):
             show(d + '/' + f)
 
